@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 180" role="img" aria-labelledby="title" aria-describedby="desc">
+  <title id="title">Solar panels</title>
+  <desc id="desc">A tilted solar panel array with photovoltaic cells and a sunny background.</desc>
+
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#e7f7f3"/>
+      <stop offset="1" stop-color="#c8e9df"/>
+    </linearGradient>
+    <linearGradient id="cell" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#174f68"/>
+      <stop offset=".52" stop-color="#0d3650"/>
+      <stop offset="1" stop-color="#123f59"/>
+    </linearGradient>
+    <linearGradient id="cellShade" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff" stop-opacity=".18"/>
+      <stop offset="1" stop-color="#000000" stop-opacity=".12"/>
+    </linearGradient>
+    <filter id="shadow" x="-20%" y="-20%" width="140%" height="150%">
+      <feDropShadow dx="0" dy="4" stdDeviation="4" flood-color="#07382f" flood-opacity=".28"/>
+    </filter>
+  </defs>
+
+  <rect width="240" height="180" rx="18" fill="url(#sky)"/>
+  <circle cx="195" cy="35" r="22" fill="#f4c95d"/>
+  <circle cx="195" cy="35" r="28" fill="#f4c95d" opacity=".18"/>
+  <path d="M0 132h240v48H0z" fill="#0b5a4c" opacity=".14"/>
+
+  <g filter="url(#shadow)" transform="translate(31 43) skewY(-8)">
+    <!-- mounting frame -->
+    <rect x="5" y="8" width="151" height="91" rx="5" fill="#d9a441"/>
+    <rect x="9" y="12" width="143" height="83" rx="3" fill="url(#cell)"/>
+    <rect x="9" y="12" width="143" height="83" rx="3" fill="url(#cellShade)"/>
+
+    <!-- photovoltaic cells -->
+    <path d="M9 38.7h143M9 65.3h143M47.7 12v83M86.3 12v83M124.9 12v83" stroke="#8db6c7" stroke-opacity=".52" stroke-width="1.3"/>
+    <path d="M9 25.3h143M9 52h143M9 78.7h143" stroke="#6c9eb3" stroke-opacity=".3" stroke-width=".8"/>
+    <path d="M28.3 12v83M66.9 12v83M105.5 12v83M144.1 12v83" stroke="#6c9eb3" stroke-opacity=".22" stroke-width=".7"/>
+
+    <!-- cell highlights -->
+    <path d="M15 18l16 6M53 18l16 6M92 18l16 6M130 18l16 6" stroke="#ffffff" stroke-opacity=".12" stroke-width="1.4"/>
+    <path d="M15 45l16 6M53 45l16 6M92 45l16 6M130 45l16 6" stroke="#ffffff" stroke-opacity=".1" stroke-width="1.4"/>
+    <path d="M15 71l16 6M53 71l16 6M92 71l16 6M130 71l16 6" stroke="#ffffff" stroke-opacity=".08" stroke-width="1.4"/>
+
+    <!-- connector box -->
+    <rect x="63" y="96" width="29" height="9" rx="2" fill="#b7c4c8"/>
+    <rect x="68" y="99" width="18" height="4" rx="1" fill="#4c6570"/>
+  </g>
+
+  <!-- mounting poles -->
+  <path d="M72 126l8-34M151 126l-11-34" stroke="#4d635d" stroke-width="4" stroke-linecap="round"/>
+  <path d="M55 132h81" stroke="#4d635d" stroke-width="4" stroke-linecap="round"/>
+  <circle cx="54" cy="132" r="3" fill="#d9a441"/>
+  <circle cx="137" cy="132" r="3" fill="#d9a441"/>
+</svg>

@@ -1,0 +1,13 @@
+{
+  "name": "electricity-billing-mis",
+  "version": "1.0.0",
+  "description": "Full multi-shop electricity billing MIS: multiple meters per unit, tenant history, monthly billing, arrears, payments, reports, printable invoices, CSV export, and admin/staff roles.",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=24"
+  },
+  "license": "MIT"
+}

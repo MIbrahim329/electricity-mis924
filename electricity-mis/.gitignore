@@ -1,0 +1,7 @@
+node_modules/
+pdfs/
+electricity.db
+electricity.db-wal
+electricity.db-shm
+electricity.db-journal
+*.log

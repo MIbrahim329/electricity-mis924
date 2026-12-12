@@ -1,0 +1,296 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Electricity Billing MIS</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <button id="languageToggle" class="language-toggle no-print no-translate" type="button" aria-label="Switch language">دری</button>
+  <!-- Login -->
+  <div id="loginScreen" class="login-screen" hidden>
+    <form id="loginForm" class="login-card">
+      <div class="logo">⚡</div>
+      <h1>Electricity Billing MIS</h1>
+      <p class="muted">Sign in to manage your building</p>
+      <label>Username <input type="text" id="loginUsername" autocomplete="username" required></label>
+      <label>Password <input type="password" id="loginPassword" autocomplete="current-password" required></label>
+      <p id="loginError" class="form-error" hidden></p>
+      <button type="submit" class="primary">Sign in</button>
+      <small class="muted">First test accounts: admin / admin123 · staff / staff123</small>
+    </form>
+  </div>
+
+  <div id="appShell" hidden>
+    <header class="topbar no-print">
+      <div class="brand">
+        <img class="solar-panel-pic" src="/solar-panel.svg" alt="Solar panels" width="96" height="72">
+        <div>
+          <h1 id="buildingTitle">Electricity Billing</h1>
+          <p id="buildingSubtitle">Multi-shop electricity billing &amp; meter tracking</p>
+        </div>
+      </div>
+      <div class="user-box">
+        <span id="currentUser"></span>
+        <button id="logoutButton" type="button" class="small">Sign out</button>
+      </div>
+    </header>
+
+    <div class="app-body">
+    <nav class="tabs sidebar no-print" aria-label="Dashboard navigation">
+      <div class="sidebar-heading"><span class="logo">⚡</span><div><strong>Electricity MIS</strong><small>Building control center</small></div></div>
+      <button class="tab active" data-view="dashboard" data-role="admin">Dashboard</button>
+      <button class="tab" data-view="units">Shops / Units</button>
+      <button class="tab" data-view="tenants" data-role="admin">Tenants</button>
+      <button class="tab" data-view="meters">Meters</button>
+      <button class="tab" data-view="readings">Meter Readings</button>
+      <button class="tab" data-view="bills">Bills</button>
+      <button class="tab" data-view="monthly">Monthly Records</button>
+      <button class="tab" data-view="reports" data-role="admin">Reports</button>
+      <button class="tab" data-view="agent" data-role="admin">AI Agent</button>
+      <button class="tab" data-view="settings">Settings / Account</button>
+    </nav>
+
+    <main>
+      <div id="message" class="message no-print" role="status" hidden></div>
+      <!-- =========================== DASHBOARD =========================== -->
+      <section id="view-dashboard" class="view" hidden>
+        <div class="dashboard-hero">
+          <div>
+            <p class="eyebrow">Tower Overview</p>
+            <h2>Building Performance</h2>
+            <p class="muted">Live electricity consumption, billing, collections, and arrears at a glance.</p>
+          </div>
+          <div class="hero-month">
+            <label>Month <input type="month" id="dashboardMonth"></label>
+            <button id="refreshDashboard" type="button" class="primary">Refresh</button>
+          </div>
+        </div>
+        <div id="dashboardStats" class="stats dashboard-stats"></div>
+        <div id="dashboardDetails" class="dashboard-details"></div>
+      </section>
+
+      <!-- =========================== UNITS =========================== -->
+      <section id="view-units" class="view" hidden>
+        <div class="card no-print admin-only" id="unitFormCard">
+          <h2 id="unitFormTitle">Add shop / unit</h2>
+          <form id="unitForm" class="form-grid">
+            <input type="hidden" id="unitId">
+            <label>Unit number <input type="text" id="unitNumber" required maxlength="50" placeholder="Shop-04"></label>
+            <label>Unit name <input type="text" id="unitName" maxlength="100" placeholder="Karachi Cafe"></label>
+            <label>Floor number <input type="number" id="floorNumber" step="1" value="0"></label>
+            <label>Unit type
+              <select id="unitType">
+                <option>Commercial</option><option>Shop</option><option>Residential</option><option>Office</option><option>Other</option>
+              </select>
+            </label>
+            <label>Status <select id="unitStatus"><option>Vacant</option><option>Occupied</option></select></label>
+            <label>Rate per kWh / unit <input type="number" id="ratePerUnit" min="0" step="0.01" value="0" required></label>
+            <label>Fixed monthly charge <input type="number" id="fixedServiceFee" min="0" step="0.01" value="0" required></label>
+            <div class="form-actions span-2">
+              <button type="submit" class="primary">Save unit</button>
+              <button type="button" id="cancelUnitEdit">Clear</button>
+            </div>
+          </form>
+        </div>
+
+        <div class="card">
+          <div class="card-header"><h2>Shops / units in building</h2><a class="button admin-only" href="/api/export/units.csv" download>Export CSV</a></div>
+          <div class="table-wrap"><table id="unitsTable"><thead><tr>
+            <th>Unit</th><th>Name</th><th>Floor</th><th>Type</th><th>Status</th><th class="num">Rate</th><th class="num">Fixed</th><th class="no-print admin-only">Actions</th>
+          </tr></thead><tbody></tbody></table></div>
+          <p id="unitsEmpty" class="empty" hidden>No units yet.</p>
+        </div>
+      </section>
+
+      <!-- =========================== TENANTS =========================== -->
+      <section id="view-tenants" class="view" hidden>
+        <div class="card no-print">
+          <h2>Add tenant / replace tenant</h2>
+          <p class="hint">Adding an active tenant for an occupied unit closes the current tenant’s record. Old tenants and bills are preserved.</p>
+          <form id="tenantForm" class="form-grid">
+            <input type="hidden" id="tenantId">
+            <label>Unit <select id="tenantUnit" required></select></label>
+            <label>Full name <input type="text" id="tenantName" required maxlength="120"></label>
+            <label>Phone number <input type="text" id="tenantPhone" maxlength="50"></label>
+            <label>Email <input type="email" id="tenantEmail" maxlength="120"></label>
+            <label>Move-in date <input type="date" id="tenantMoveIn"></label>
+            <label>Move-out date <input type="date" id="tenantMoveOut"><span class="hint">Blank = currently living/working here</span></label>
+            <div class="form-actions span-2"><button class="primary" type="submit">Save tenant</button><button type="button" id="cancelTenantEdit">Clear</button></div>
+          </form>
+        </div>
+        <div class="card">
+          <div class="card-header"><h2>Tenant history</h2><a class="button" href="/api/export/tenants.csv" download>Export CSV</a></div>
+          <div class="toolbar no-print"><label>Filter unit <select id="tenantUnitFilter"><option value="">All units</option></select></label></div>
+          <div class="table-wrap"><table id="tenantsTable"><thead><tr>
+            <th>Unit</th><th>Name</th><th>Phone</th><th>Email</th><th>Move in</th><th>Move out</th><th>Status</th><th class="no-print">Actions</th>
+          </tr></thead><tbody></tbody></table></div>
+          <p id="tenantsEmpty" class="empty" hidden>No tenants recorded.</p>
+        </div>
+      </section>
+
+      <!-- =========================== METERS =========================== -->
+      <section id="view-meters" class="view" hidden>
+        <div class="card no-print admin-only" id="meterFormCard">
+          <h2 id="meterFormTitle">Add meter</h2>
+          <p class="hint">A unit can have multiple meters, such as a grid meter and a backup generator meter.</p>
+          <form id="meterForm" class="form-grid">
+            <input type="hidden" id="meterId">
+            <label>Unit <select id="meterUnit" required></select></label>
+            <label>Meter serial number <input type="text" id="meterSerial" required maxlength="80" placeholder="M-123456"></label>
+            <label>Meter type <select id="meterType">
+              <option>Grid</option><option>Backup Generator</option><option value="Grid/Breshna">Grid/Breshna</option><option>Generator</option><option>Other</option>
+            </select></label>
+            <label>Reading when meter added <input type="number" id="meterInitial" min="0" step="0.01" value="0" required></label>
+            <label class="checkbox-label"><input type="checkbox" id="meterActive" checked> Meter is active</label>
+            <div class="form-actions span-2"><button class="primary" type="submit">Save meter</button><button type="button" id="cancelMeterEdit">Clear</button></div>
+          </form>
+        </div>
+        <div class="card">
+          <div class="card-header"><h2>Meters</h2><a class="button admin-only" href="/api/export/meters.csv" download>Export CSV</a></div>
+          <div class="toolbar no-print"><label>Filter unit <select id="meterUnitFilter"><option value="">All units</option></select></label></div>
+          <div class="table-wrap"><table id="metersTable"><thead><tr>
+            <th>Serial</th><th>Type</th><th>Unit</th><th>Floor</th><th>Active</th><th class="num">Initial reading</th><th class="no-print admin-only">Actions</th>
+          </tr></thead><tbody></tbody></table></div>
+          <p id="metersEmpty" class="empty" hidden>No meters yet.</p>
+        </div>
+      </section>
+
+      <!-- =========================== READINGS =========================== -->
+      <section id="view-readings" class="view" hidden>
+        <div class="card">
+          <div class="toolbar no-print">
+            <label>Billing month <input type="month" id="readingsMonth"></label>
+            <label>Floor <select id="readingsFloor"><option value="">All floors</option></select></label>
+            <button id="refreshReadings" type="button">Refresh</button>
+            <button id="saveReadings" type="button" class="primary">Save readings</button>
+          </div>
+          <p class="hint">Enter the <strong>current total shown on each meter</strong> (kWh), not the units used. Leave meters blank if no reading. <strong>Meter reset / replaced</strong> allows a lower reading; automatic consumption then can’t infer old + new meter totals.</p>
+          <div class="table-wrap"><table id="readingsTable"><thead><tr>
+            <th>Floor</th><th>Unit</th><th>Meter</th><th>Type</th><th class="num">Previous</th><th class="num">Current reading</th><th class="num">Units</th><th>Reset?</th>
+          </tr></thead><tbody></tbody><tfoot><tr><td colspan="6">Entered total units</td><td class="num" id="readingsTotal">0.00</td><td></td></tr></tfoot></table></div>
+          <p id="readingsEmpty" class="empty" hidden>No meters found. Add units and meters first.</p>
+        </div>
+      </section>
+
+      <!-- =========================== BILLS =========================== -->
+      <section id="view-bills" class="view" hidden>
+        <div class="card">
+          <div class="toolbar no-print">
+            <label>Month <input type="month" id="billsMonth"></label><button id="clearBillsMonth" type="button">All</button>
+            <button id="refreshBills" type="button">Refresh</button>
+            <button id="printFourPerPage" type="button" title="Print four shop bills on each page">Print 4 per page</button>
+            <a id="exportBillsCsv" class="button admin-only" href="/api/export/bills.csv" download>Export CSV</a>
+          </div>
+          <div id="billsTotals" class="stats"></div>
+          <div class="table-wrap"><table id="billsTable"><thead><tr>
+            <th>Bill</th><th>Month</th><th>Unit</th><th>Shop name</th><th>Tenant</th><th class="num">Units</th><th class="num">Current</th><th class="num">Arrears</th><th class="num">Amount due</th><th class="num">Paid</th><th class="num">Outstanding</th><th>Due</th><th>Status</th><th class="no-print">Actions</th>
+          </tr></thead><tbody></tbody></table></div>
+          <p id="billsEmpty" class="empty" hidden>No bills yet. Enter readings first.</p>
+        </div>
+      </section>
+
+      <!-- ===================== MONTHLY SEPARATE RECORDS ===================== -->
+      <section id="view-monthly" class="view" hidden>
+        <div class="card">
+          <div class="card-header">
+            <div><h2>Monthly Separate Records</h2><p class="hint">January, February, and every other month remain separate. No months are combined.</p></div>
+            <div class="form-actions no-print">
+              <button id="refreshMonthlySeparate" type="button">Refresh</button>
+              <a class="button admin-only" href="/api/pdf/monthly" download>Save every month PDF</a>
+              <a class="button admin-only" href="/api/pdf/all" download>Complete PDF backup</a>
+            </div>
+          </div>
+          <div id="monthlySeparateRecords"></div>
+          <p id="monthlySeparateEmpty" class="empty" hidden>No monthly records yet. Enter meter readings to create separate monthly records.</p>
+        </div>
+
+        <div class="card admin-only" id="savedPdfsCard">
+          <div class="card-header"><h2>Securely saved PDFs</h2><button id="refreshSavedPdfs" type="button" class="small">Refresh</button></div>
+          <p class="hint">Saved locally in <code>electricity-mis/pdfs</code>. Access requires admin login; files are not publicly shared. PDF generation works offline.</p>
+          <div class="table-wrap"><table id="savedPdfsTable"><thead><tr><th>File</th><th>Saved</th><th class="num">Size</th><th class="no-print">Open</th></tr></thead><tbody></tbody></table></div>
+        </div>
+      </section>
+
+      <!-- =========================== REPORTS =========================== -->
+      <section id="view-reports" class="view" hidden>
+        <div class="card">
+          <h2>Monthly summary</h2>
+          <div class="toolbar no-print"><label>Month <input type="month" id="reportMonth"></label><button id="refreshReport" type="button">Refresh</button><a id="reportCsv" class="button" href="/api/export/bills.csv" download>Export bills CSV</a><a class="button" href="/api/export/readings.csv" download>Readings CSV</a></div>
+          <div id="monthlyReport"></div>
+        </div>
+        <div class="card">
+          <h2>Per-shop / per-unit ledger</h2>
+          <div class="toolbar no-print"><label>Unit <select id="ledgerUnit"></select></label><button id="refreshLedger" type="button">Refresh</button></div>
+          <div id="unitLedger"></div>
+        </div>
+      </section>
+
+      <!-- =========================== AI AGENT =========================== -->
+      <section id="view-agent" class="view" hidden>
+        <div class="card agent-hero no-print">
+          <div><p class="eyebrow">Offline Senior Expert</p><h2>AI Agent</h2><p>Control shops, tenants, meters, readings, bills, payments, reports, printing, PDFs, and protected deletion.</p></div>
+          <span class="pill paid">10-year experience profile</span>
+        </div>
+        <div class="card agent-card">
+          <div class="card-header no-print"><h2>Chat &amp; system control</h2><button id="clearAgentChat" type="button" class="small">Clear chat</button></div>
+          <p class="hint">Local rule-based AI agent · works offline · no external AI · admin only · destructive actions require <code>CONFIRM</code>. Type <code>help</code>.</p>
+          <div id="agentChat" class="agent-chat" aria-live="polite"></div>
+          <form id="agentForm" class="agent-form no-print"><label>Instruction <textarea id="agentInput" rows="3" maxlength="5000" placeholder="Example: add shop Shop-01 name=&quot;Karachi Cafe&quot; rate=10 fixed=50 floor=1 type=Shop"></textarea></label><button type="submit" class="primary">Send instruction</button></form>
+          <div class="agent-examples no-print">
+            <button type="button" data-command="help">Help</button>
+            <button type="button" data-command="list shops">List shops</button>
+            <button type="button" data-command="add shop Shop-01 name=&quot;Karachi Cafe&quot; rate=10 fixed=50 floor=1 type=Shop">Add shop</button>
+            <button type="button" data-command="list bills">List bills</button>
+            <button type="button" data-command="overdue">Overdue</button>
+            <button type="button" data-command="monthly">This month</button>
+            <button type="button" data-command="pdf all">Complete PDF</button>
+          </div>
+        </div>
+        <div class="card admin-only"><div class="card-header"><h2>Agent audit log</h2><button id="refreshAgentAudit" type="button" class="small">Refresh</button></div><div class="table-wrap"><table id="agentAuditTable"><thead><tr><th>Time</th><th>User</th><th>Command</th><th>Response</th><th>OK</th></tr></thead><tbody></tbody></table></div></div>
+      </section>
+
+      <!-- =========================== SETTINGS =========================== -->
+      <section id="view-settings" class="view" hidden>
+        <div class="card">
+          <h2>Building details</h2>
+          <form id="settingsForm" class="form-grid">
+            <label class="span-2">Building name <input type="text" id="buildingName" maxlength="120"></label>
+            <label class="span-2">Address <input type="text" id="address" maxlength="240"></label>
+            <label>Currency symbol / code
+              <input type="text" id="currency" list="currencyOptions" maxlength="12" placeholder="؋, AFN, Rs, $">
+              <datalist id="currencyOptions"><option value="؋">Afghani symbol</option><option value="AFN">Afghani code</option><option value="افغانی">Afghani (Dari)</option><option value="Rs"></option><option value="$"></option><option value="PKR"></option></datalist>
+            </label>
+            <div class="form-actions span-2"><button type="submit" class="primary">Save settings</button></div>
+          </form>
+        </div>
+        <div class="card">
+          <h2>Change my password</h2>
+          <form id="passwordForm" class="form-grid">
+            <label>Current password <input type="password" id="currentPassword" required autocomplete="current-password"></label>
+            <label>New password <input type="password" id="newPassword" required minlength="6" autocomplete="new-password"></label>
+            <div class="form-actions span-2"><button type="submit" class="primary">Change password</button></div>
+          </form>
+        </div>
+        <div class="card admin-only" id="usersCard">
+          <h2>User access</h2>
+          <form id="userForm" class="form-grid no-print">
+            <label>Username <input type="text" id="newUsername" required maxlength="80"></label>
+            <label>Password <input type="password" id="newUserPassword" required minlength="6"></label>
+            <label>Role <select id="newUserRole"><option value="staff">Staff — readings &amp; payments</option><option value="admin">Admin — full access</option></select></label>
+            <div class="form-actions span-2"><button class="primary" type="submit">Add user</button></div>
+          </form>
+          <div class="table-wrap"><table id="usersTable"><thead><tr><th>Username</th><th>Role</th><th class="no-print">Actions</th></tr></thead><tbody></tbody></table></div>
+        </div>
+        <div class="card"><p class="hint">Data is stored in <code>electricity.db</code>. Stop the server before copying this file for backup. Staff can enter readings and record payments; admins manage units, tenants, meters, rates, reports, users, and settings.</p></div>
+      </section>
+    </main>
+    </div>
+  </div>
+
+  <div id="printArea" class="print-area"></div>
+  <script src="/i18n.js"></script>
+  <script src="/app.js"></script>
+</body>
+</html>
