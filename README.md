@@ -684,7 +684,7 @@ GET    /api/floors                                                              
 (server root — no subfolder)
 ├── server.js              HTTP + SQLite + API (also exports handleRequest for Vercel)
 ├── api/
-│   └── index.js          Vercel function entry point (delegates to server.js)
+│   └── index.mjs        Vercel function entry point (Web Signature; delegates to server.js)
 ├── public/
 │   ├── index.html
 │   ├── app.js
@@ -756,7 +756,7 @@ The project is laid out at the repository root (no `electricity-mis/` subfolder)
 
 ```text
 server.js              HTTP + SQLite + API (also exports handleRequest for serverless use)
-api/index.js          Vercel function entry point; delegates to server.js handleRequest
+api/index.mjs        Vercel function entry point (Web Signature); delegates to server.js handleRequest
 public/                static web UI (index.html, app.js, style.css, i18n.js, solar-panel.svg)
 package.json
 vercel.json            static outputDirectory = public, /api/* rewritten to the api function
@@ -770,5 +770,5 @@ The full app (login, units, meters, readings, bills, payments, reports, CSV, PDF
 
 ### Using the exported request handler with a Vercel function (optional)
 
-`server.js` exports `handleRequest(req, res)` and only starts listening when run directly. `api/index.js` is the Vercel function entry point; it delegates every request to `handleRequest`. The `vercel.json` rewrite sends `/api/*` to `/api/index`, so the API routes keep their original URLs. The SQLite database will still be ephemeral unless you point `DB_PATH` to a persistent external database.
+`server.js` exports `handleRequest(req, res)` and only starts listening when run directly. `api/index.mjs` is the Vercel function entry point (Web Signature `fetch` handler); it adapts the web `Request`/`Response` to Node-style `req`/`res` and delegates to `handleRequest`. The `vercel.json` rewrite sends `/api/*` to `/api/index`, so the API routes keep their original URLs. The SQLite database will still be ephemeral unless you point `DB_PATH` to a persistent external database.
 
