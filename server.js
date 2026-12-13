@@ -2094,32 +2094,41 @@ function openInChrome(url) {
   } catch (err) { console.log(`Could not open Google Chrome automatically: ${err.message}`); }
 }
 
-const server = http.createServer(async (req, res) => {
+async function handleRequest(req, res) {
   const url = new URL(req.url || '/', `http://${req.headers.host || 'localhost'}`);
   try {
     if (url.pathname === '/api' || url.pathname.startsWith('/api/')) { await handleApi(req, res, url); return; }
     if (req.method === 'GET' || req.method === 'HEAD') { serveStatic(req, res, url); return; }
     sendJson(res, 404, { error: 'Not found' });
   } catch (err) { sendError(res, err); }
-});
+}
 
-server.on('error', (err) => {
-  if (err && err.code === 'EADDRINUSE') {
-    console.log(`\n  Port ${PORT} is already in use; opening the existing app in Google Chrome.\n  ${appUrl()}\n`);
-    openInChrome(appUrl()); return;
-  }
-  console.error(err); process.exitCode = 1;
-});
+function startServer() {
+  const server = http.createServer(handleRequest);
+  server.on('error', (err) => {
+    if (err && err.code === 'EADDRINUSE') {
+      console.log(`\n  Port ${PORT} is already in use; opening the existing app in Google Chrome.\n  ${appUrl()}\n`);
+      openInChrome(appUrl()); return;
+    }
+    console.error(err); process.exitCode = 1;
+  });
 
-server.listen(PORT, HOST, () => {
-  const url = appUrl();
-  console.log('\n  Electricity Billing MIS — Full Version');
-  console.log('  -------------------------------------');
-  console.log(`  Open: ${url}`);
-  console.log(`  Database: ${DB_PATH}`);
-  console.log('  Default admin: admin / admin123');
-  console.log('  Default staff: staff / staff123');
-  console.log('  Change seeded passwords after testing.');
-  console.log('  Opening Google Chrome automatically...\n');
-  openInChrome(url);
-});
+  server.listen(PORT, HOST, () => {
+    const url = appUrl();
+    console.log('\n  Electricity Billing MIS — Full Version');
+    console.log('  -------------------------------------');
+    console.log(`  Open: ${url}`);
+    console.log(`  Database: ${DB_PATH}`);
+    console.log('  Default admin: admin / admin123');
+    console.log('  Default staff: staff / staff123');
+    console.log('  Change seeded passwords after testing.');
+    console.log('  Opening Google Chrome automatically...\n');
+    openInChrome(url);
+  });
+}
+
+// Only start listening when run directly (node server.js).
+// When imported (e.g., by a Vercel serverless function), the caller decides when to listen.
+if (require.main === module) startServer();
+
+module.exports = { handleRequest, startServer };
