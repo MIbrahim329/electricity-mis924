@@ -681,8 +681,10 @@ GET    /api/floors                                                              
 ## Folder layout & data
 
 ```text
-electricity-mis/
-├── server.js              HTTP + SQLite + API
+(server root — no subfolder)
+├── server.js              HTTP + SQLite + API (also exports handleRequest for Vercel)
+├── api/
+│   └── index.js          Vercel function entry point (delegates to server.js)
 ├── public/
 │   ├── index.html
 │   ├── app.js
@@ -754,9 +756,10 @@ The project is laid out at the repository root (no `electricity-mis/` subfolder)
 
 ```text
 server.js              HTTP + SQLite + API (also exports handleRequest for serverless use)
+api/index.js          Vercel function entry point; delegates to server.js handleRequest
 public/                static web UI (index.html, app.js, style.css, i18n.js, solar-panel.svg)
 package.json
-vercel.json            static deployment: outputDirectory = public
+vercel.json            static outputDirectory = public, /api/* rewritten to the api function
 ```
 
 ### Static hosting (current vercel.json)
@@ -767,5 +770,5 @@ The full app (login, units, meters, readings, bills, payments, reports, CSV, PDF
 
 ### Using the exported request handler with a Vercel function (optional)
 
-`server.js` exports `handleRequest(req, res)` and only starts listening when run directly. To expose the API on Vercel, create an `api/index.js` function that delegates to it and route `/api/*` to it with a rewrite; the SQLite database will still be ephemeral unless you point `DB_PATH` to a persistent external database.
+`server.js` exports `handleRequest(req, res)` and only starts listening when run directly. `api/index.js` is the Vercel function entry point; it delegates every request to `handleRequest`. The `vercel.json` rewrite sends `/api/*` to `/api/index`, so the API routes keep their original URLs. The SQLite database will still be ephemeral unless you point `DB_PATH` to a persistent external database.
 
