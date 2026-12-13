@@ -1,7 +1,10 @@
-import server from '../server.js';
-
 export default {
   async fetch(request) {
-    return new Response('imported ok: ' + Object.keys(server).join(','));
+    try {
+      const server = (await import('../server.js')).default;
+      return new Response('imported ok: ' + Object.keys(server).join(','));
+    } catch (e) {
+      return new Response('IMPORT ERROR: ' + ((e && e.stack) || String(e)), { status: 500 });
+    }
   }
 };
